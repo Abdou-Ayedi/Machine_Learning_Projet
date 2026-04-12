@@ -63,7 +63,7 @@ def evaluate_model(model, X_test, y_test):
 
     print(classification_report(y_test, y_pred))
 
-def tune_decision_tree(X_train, y_train):
+def tune_logistic_pipeline(X_train, y_train):
 
     y_train = y_train.values.ravel()
 
@@ -84,23 +84,23 @@ def tune_decision_tree(X_train, y_train):
     pipe = Pipeline([
         ("preprocessing", preprocessor),
         ("pca", PCA(n_components=10)),     # 🔥 PCA HERE
-        ("model", DecisionTreeClassifier())
+        ("model", LogisticRegression(max_iter=1000))
     ])
 
+     
     param_grid = {
-        "model__max_depth":[3,5,10],
-        "model__min_samples_split":[2,5],
-        "model__min_samples_leaf":[1,5],
+        "model__C":[0.1,1,10]
     }
+
 
     grid = GridSearchCV(
         pipe,
-        param_grid=param_grid,
+        param_grid=param_grid, 
         cv=5,
         scoring="recall"
     )
 
-    print("Tuning Decision Tree + PCA Pipeline...")
+    print("Tuning Logistic Regression + PCA Pipeline...")
     grid.fit(X_train, y_train)
 
     print("Best parameters:",grid.best_params_)
@@ -134,15 +134,15 @@ def main():
 
     # we choose Decision Tree based on the evaluation results
 
-    print("\nApplying GridSearchCV on Decision Tree...")
+    print("\nApplying GridSearchCV on Logistic Regression...")
 
     
-    best_pipeline = tune_decision_tree(X_train, y_train)
+    best_pipeline = tune_logistic_pipeline(X_train, y_train)
 
     print("\nTuned Pipeline Performance")
     evaluate_model(best_pipeline,X_test,y_test)
 
-    joblib.dump(best_pipeline,"../models/churn_pipeline_1.pkl")
+    joblib.dump(best_pipeline,"../models/churn_pipeline.pkl")
 
     print("✅ Pipeline saved successfully")
 
