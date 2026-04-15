@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState ,useEffect } from 'react';
 import {
   TrendingUp,
   Users,
@@ -42,50 +42,27 @@ export default function App() {
     probability: number;
     confidence: number;
   } | null>(null);
+  
+  const [analytics,setAnalytics] = useState<any>(null);
+  const fetchAnalytics = async () => {
 
-  // Mock data
+  const response = await fetch("http://127.0.0.1:5000/analytics");
+  const data = await response.json();
+
+  setAnalytics(data);
+  }
+
   const kpiData = {
-    totalCustomers: 12458,
-    churnRate: 18.4,
-    avgSatisfaction: 3.8,
-    avgSpend: 1245.67,
-    highRiskCustomers: 2145
+  totalCustomers: analytics?.totalCustomers || 0,
+  churnRate: analytics?.churnRate || 0,
+  avgSatisfaction: analytics?.avgSatisfaction || 0,
+  avgSpend: analytics?.avgSpend || 0,
+  highRiskCustomers: analytics?.highRiskCustomers || 0
   };
 
   const loyaltyData = [
-    { name: 'Loyal Customers', value: 7845, color: '#6366f1' },
-    { name: 'Churned Customers', value: 4613, color: '#f43f5e' }
-  ];
-
-  const churnByRegion = [
-    { region: 'North America', churn: 15 },
-    { region: 'Europe', churn: 22 },
-    { region: 'Asia', churn: 18 },
-    { region: 'South America', churn: 25 },
-    { region: 'Africa', churn: 12 }
-  ];
-
-  const tenureData = [
-    { tenure: '0-6 months', risk: 75 },
-    { tenure: '6-12 months', risk: 55 },
-    { tenure: '1-2 years', risk: 35 },
-    { tenure: '2-3 years', risk: 20 },
-    { tenure: '3+ years', risk: 10 }
-  ];
-
-  const satisfactionDistribution = [
-    { score: '1', count: 245 },
-    { score: '2', count: 458 },
-    { score: '3', count: 1245 },
-    { score: '4', count: 2458 },
-    { score: '5', count: 1845 }
-  ];
-
-  const rfmSegments = [
-    { name: 'Champions', value: 2845, color: '#10b981' },
-    { name: 'Fidèles', value: 3245, color: '#3b82f6' },
-    { name: 'Potentiels', value: 2145, color: '#f59e0b' },
-    { name: 'Dormants', value: 1458, color: '#ef4444' }
+  { name: 'Loyal Customers', value: analytics?.loyal || 0, color:'#6366f1'},
+  { name: 'Churned Customers', value: analytics?.churn || 0, color:'#f43f5e'}
   ];
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -94,6 +71,17 @@ export default function App() {
       [e.target.name]: e.target.value
     });
   };
+  const tenureData = analytics?.tenureRisk || [];
+  const rfmSegments = analytics?.rfmSegments || [];
+  const coloredSegments = rfmSegments.map((seg:any)=>{
+  if(seg.name==="Champion")
+    return {...seg,color:"#10b981"};
+  if(seg.name==="Fidèle")
+    return {...seg,color:"#3b82f6"};
+  if(seg.name==="Potentiel")
+    return {...seg,color:"#f59e0b"};
+  return {...seg,color:"#ef4444"};
+  });
 
   const predictChurn = async () => {
 
@@ -112,7 +100,13 @@ export default function App() {
       probability: result.probability,
       confidence: result.confidence
     })
+    fetchAnalytics();
   };
+  useEffect(()=>{
+  fetchAnalytics();
+  },[]);
+
+
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50">
@@ -218,7 +212,7 @@ export default function App() {
           <div className="bg-white rounded-xl p-6 border border-slate-200">
             <h3 className="text-lg font-semibold text-slate-900 mb-4">Churn Rate by Region</h3>
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={churnByRegion}>
+              <BarChart data={analytics?.churnByRegion || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="region" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
@@ -240,7 +234,7 @@ export default function App() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="tenure" tick={{ fontSize: 12 }} />
+                <XAxis dataKey="tenureGroup" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip />
                 <Area type="monotone" dataKey="risk" stroke="#8b5cf6" fillOpacity={1} fill="url(#colorRisk)" />
@@ -252,7 +246,7 @@ export default function App() {
           <div className="bg-white rounded-xl p-6 border border-slate-200">
             <h3 className="text-lg font-semibold text-slate-900 mb-4">Satisfaction Score Distribution</h3>
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={satisfactionDistribution}>
+              <BarChart data={analytics?.satisfactionDistribution || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="score" tick={{ fontSize: 12 }} label={{ value: 'Score', position: 'insideBottom', offset: -5 }} />
                 <YAxis tick={{ fontSize: 12 }} label={{ value: 'Count', angle: -90, position: 'insideLeft' }} />
@@ -456,7 +450,7 @@ export default function App() {
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
                 <Pie
-                  data={rfmSegments}
+                  data={coloredSegments}
                   cx="50%"
                   cy="50%"
                   innerRadius={60}
@@ -466,7 +460,7 @@ export default function App() {
                   dataKey="value"
                   label={({ name, percent }) => `${(percent * 100).toFixed(0)}%`}
                 >
-                  {rfmSegments.map((entry, index) => (
+                  {coloredSegments.map((entry:any, index:number) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
@@ -475,7 +469,7 @@ export default function App() {
             </ResponsiveContainer>
 
             <div className="mt-6 space-y-3">
-              {rfmSegments.map((segment, index) => (
+              {coloredSegments.map((segment:any, index:number) => (
                 <div key={index} className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="w-4 h-4 rounded" style={{ backgroundColor: segment.color }}></div>

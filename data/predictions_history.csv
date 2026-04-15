@@ -1,0 +1,9 @@
+Age,Frequency,MonetaryTotal,SupportTicketsCount,SatisfactionScore,Region,SpendingCategory,CustomerType,ChurnProbability
+40.0,12,3000.0,7.0,5.0,UK,High,Régulier,8.629020477562591
+40.0,8,1000.0,1.0,3.0,Asie,High,Régulier,19.15239258587788
+68.0,3,369.0,3.0,3.0,Asie,Medium,Occasionnel,32.624132192928954
+50.0,1,3690.0,7.0,4.0,Asie,Medium,Régulier,26.83539984101281
+43.0,1,3690.0,9.0,4.0,Asie,Medium,Régulier,19.10439899137375
+16.0,1,9000.0,9.0,4.0,Asie,High,Régulier,5.881088822735301
+69.0,1,6000.0,10.0,5.0,Europe,VIP,Occasionnel,8.259901031538613
+53.0,1,60.0,10.0,2.0,Europe,Low,Perdu,40.64944242592162
